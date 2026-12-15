@@ -16,6 +16,8 @@ python -m uvicorn app.main:app --reload
 
 A API estará em `http://127.0.0.1:8000`; a documentação interativa fica em `/docs` e o schema em `/openapi.json`. O SQLite é criado em `backend/data/fashion_lead_hunter.db`. `DATABASE_URL` pode apontar para outro SQLite local. Veja `.env.example` para a configuração não secreta do caminho.
 
+Para uso com o frontend local, o CORS permite requisições GET das origens `http://localhost:8080` e `http://127.0.0.1:8080`.
+
 ## Testes
 
 ```powershell

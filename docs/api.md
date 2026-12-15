@@ -33,3 +33,7 @@ E-mail é validado e normalizado; a unicidade global é reforçada no banco. Um 
 | `GET /health` | Verificação simples de disponibilidade |
 
 Erros de validação seguem o formato padrão do FastAPI (`422`). A API não possui autenticação e deve permanecer local nesta etapa.
+
+## Acesso pelo frontend local
+
+O CORS permite somente os métodos GET e o header `Accept` das origens `http://localhost:8080` e `http://127.0.0.1:8080`. O cliente usa as listagens reais `GET /api/v1/companies?offset=…&limit=…` e `GET /api/v1/contacts?offset=…&limit=…&status=…`. As duas listagens são paginadas; `status` é opcional e aceita `active`, `blocked` ou `unsubscribed`. O schema OpenAPI servido em `/openapi.json` é a referência gerada pelas rotas atuais.

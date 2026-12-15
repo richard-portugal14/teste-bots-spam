@@ -1,0 +1,8 @@
+fastapi<1.0,>=0.110
+uvicorn[standard]<1.0,>=0.27
+SQLAlchemy<3.0,>=2.0
+email-validator<3.0,>=2.1
+
+[dev]
+pytest<9.0,>=8.0
+httpx<1.0,>=0.27

@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import router
 from app.core.config import get_database_url
@@ -30,6 +31,14 @@ def create_app(database_url: str | None = None) -> FastAPI:
     )
     app.state.session_factory = session_factory
     app.include_router(router, prefix="/api/v1")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:8080", "http://127.0.0.1:8080"],
+        allow_methods=["GET"],
+        allow_headers=["Accept"],
+        allow_credentials=False,
+        max_age=600,
+    )
 
     @app.get("/health", tags=["Sistema"])
     def health() -> dict[str, str]:

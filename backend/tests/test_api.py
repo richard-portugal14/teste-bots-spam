@@ -68,3 +68,32 @@ def test_health_and_openapi_are_available(client):
     assert client.get("/health").json() == {"status": "ok"}
     schema = client.get("/openapi.json").json()
     assert "/api/v1/contacts/{contact_id}/unsubscribe" in schema["paths"]
+
+
+def test_cors_allows_the_local_frontend_origin(client):
+    response = client.options(
+        "/api/v1/companies",
+        headers={
+            "Origin": "http://localhost:8080",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:8080"
+
+    rejected = client.options(
+        "/api/v1/companies",
+        headers={
+            "Origin": "http://localhost:9000",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert "access-control-allow-origin" not in rejected.headers
+
+
+def test_openapi_contract_matches_frontend_get_endpoints(client):
+    schema = client.get("/openapi.json").json()
+    company_get = schema["paths"]["/api/v1/companies"]["get"]
+    contact_get = schema["paths"]["/api/v1/contacts"]["get"]
+    assert {parameter["name"] for parameter in company_get["parameters"]} == {"offset", "limit"}
+    assert {parameter["name"] for parameter in contact_get["parameters"]} == {"offset", "limit", "status"}

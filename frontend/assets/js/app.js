@@ -1,3 +1,6 @@
+import { loadDashboard } from "./dashboard.js";
+import { loadCompanies, loadContacts } from "./directories.js";
+
 const pageNames = {
   dashboard: "Visão geral",
   research: "Pesquisas",
@@ -47,6 +50,9 @@ function showPage(pageId, updateHistory = true) {
   currentPage.textContent = pageNames[selectedPage];
   document.title = `${pageNames[selectedPage]} · Lead Hunter`;
   closeMenu();
+  if (selectedPage === "dashboard") loadDashboard();
+  if (selectedPage === "companies") loadCompanies();
+  if (selectedPage === "contacts") loadContacts();
   if (updateHistory && window.location.hash !== `#${selectedPage}`) {
     window.history.pushState({ page: selectedPage }, "", `#${selectedPage}`);
   }

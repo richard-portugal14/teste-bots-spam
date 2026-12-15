@@ -1,16 +1,35 @@
 # Interface web
 
-Frontend estático em HTML semântico, CSS modular e JavaScript nativo. Não usa bibliotecas externas e ainda não se conecta à API; os indicadores e listas mostram estados vazios em vez de resultados simulados. As seções de pesquisa, mensagens, execução e histórico são apenas estrutura visual.
+Frontend estático em HTML semântico, CSS modular e JavaScript nativo. Empresas, contatos e três indicadores do dashboard consultam a API atual do FastAPI. Pesquisas, mensagens, execução, envios e respostas continuam sem integração porque não há endpoints para essas operações.
 
 ## Visualizar localmente
 
-Na raiz do projeto, inicie um servidor estático:
+Inicie o backend e o frontend em dois terminais separados.
+
+Terminal 1 — backend:
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+python -m uvicorn app.main:app --reload
+```
+
+Terminal 2 — frontend, a partir da raiz do projeto:
 
 ```powershell
 py -m http.server 8080 --directory frontend
 ```
 
-Abra `http://localhost:8080` no navegador. Também é possível abrir `index.html` diretamente, mas o servidor local é recomendado para carregar corretamente os módulos JavaScript.
+Abra `http://localhost:8080`. A API usa `http://127.0.0.1:8000/api/v1`; o FastAPI permite CORS somente para `localhost:8080` e `127.0.0.1:8080`. A documentação OpenAPI interativa fica em `http://127.0.0.1:8000/docs`.
+
+## Testes do cliente HTTP
+
+```powershell
+cd frontend
+node --test tests/api.test.mjs
+```
 
 ## Arquivos
 
@@ -20,4 +39,8 @@ Abra `http://localhost:8080` no navegador. Também é possível abrir `index.htm
 - `assets/css/layout.css`: sidebar, cabeçalho, conteúdo e estrutura da página.
 - `assets/css/components.css`: cards, tabelas, avisos e estados vazios.
 - `assets/css/responsive.css`: adaptações para tablet e celular.
-- `assets/js/app.js`: navegação entre seções e menu móvel, sem chamadas de API.
+- `assets/js/api.js`: cliente HTTP, tratamento de erros e paginação da API.
+- `assets/js/dashboard.js`: carregamento dos indicadores e registros recentes.
+- `assets/js/directories.js`: carregamento, busca e filtro de empresas e contatos.
+- `assets/js/app.js`: navegação entre seções e carregamento de dados ao abrir cada seção.
+- `tests/api.test.mjs`: testes do cliente HTTP sem dependências externas.

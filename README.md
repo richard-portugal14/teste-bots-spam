@@ -1,10 +1,10 @@
 # Fashion Lead Hunter
 
-Plataforma local para organizar pesquisas de empresas e contatos. O backend FastAPI e a API inicial estão implementados; o frontend atual é uma estrutura visual em HTML, CSS e JavaScript, ainda sem integração com a API.
+Plataforma local para organizar pesquisas de empresas e contatos. O backend FastAPI e a API inicial estão implementados; o frontend conecta empresas e contatos aos endpoints de leitura existentes.
 
 ## Estado atual
 
-O projeto concluiu a estrutura inicial, o backend/API local e a estrutura visual do frontend. Consulte [a arquitetura](docs/architecture.md), [o roteiro](docs/roadmap.md) e [a documentação da API](docs/api.md). Para visualizar o frontend, siga [as instruções locais](frontend/README.md).
+O projeto concluiu a estrutura inicial, o backend/API local, a estrutura visual do frontend e a integração inicial entre ambos. Consulte [a arquitetura](docs/architecture.md), [o roteiro](docs/roadmap.md) e [a documentação da API](docs/api.md). Para executar frontend e backend juntos, siga [as instruções locais](frontend/README.md).
 
 ## Estrutura planejada
 
@@ -14,7 +14,7 @@ frontend/      interface visual em HTML, CSS e JavaScript nativo
 docs/          arquitetura, decisões e roteiro de desenvolvimento
 ```
 
-O backend é executado localmente em `http://127.0.0.1:8000`. O frontend pode ser visualizado por um servidor estático local; a integração entre ambos ainda não foi autorizada.
+O backend é executado localmente em `http://127.0.0.1:8000`; o frontend estático em `http://localhost:8080`. O navegador lê empresas e contatos do SQLite por meio da API.
 
 ## Princípios
 

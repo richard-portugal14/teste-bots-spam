@@ -22,10 +22,12 @@ O trabalho avança por etapas pequenas. Cada etapa deve ser revisada antes de co
 - Criar navegação e estados vazios para as áreas planejadas, sem dados fictícios.
 - Manter a integração com a API como etapa separada, aguardando autorização.
 
-## Etapa 4 — Integração da interface com a API (aguardando autorização)
+## Etapa 4 — Integração da interface com a API (implementada)
 
-- Conectar os dados de empresas e contatos aos endpoints existentes.
-- Planejar as APIs necessárias para pesquisas, métricas e histórico antes de conectar essas seções.
+- Conectar empresas e contatos às listagens existentes e atualizar os indicadores que esses dados suportam.
+- Tratar carregamento, vazio, erros e indisponibilidade da API.
+- Documentar CORS limitado às origens locais do frontend.
+- Planejar as APIs necessárias para pesquisas, métricas adicionais e histórico antes de conectar essas seções.
 
 ## Etapa 5 — Fluxos de prospecção e simulação
 
