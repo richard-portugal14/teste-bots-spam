@@ -73,6 +73,7 @@ export function createApiClient(baseUrl, fetchImpl = globalThis.fetch, timeoutMs
   return {
     getCompanies: () => listAll("/companies"),
     getContacts: (filters = {}) => listAll("/contacts", filters),
+    createContact: (data) => request("/contacts", { method: "POST", body: data }),
     getCompany: (companyId) => request(`/companies/${encodeURIComponent(companyId)}`),
     createCompany: (data) => request("/companies", { method: "POST", body: data }),
     updateCompany: (companyId, data) => request(`/companies/${encodeURIComponent(companyId)}`, { method: "PATCH", body: data }),
@@ -85,6 +86,7 @@ const api = createApiClient(configuredBase || "http://127.0.0.1:8000/api/v1");
 
 export const getCompanies = api.getCompanies;
 export const getContacts = api.getContacts;
+export const createContact = api.createContact;
 export const getCompany = api.getCompany;
 export const createCompany = api.createCompany;
 export const updateCompany = api.updateCompany;

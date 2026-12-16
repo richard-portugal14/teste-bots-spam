@@ -1,5 +1,5 @@
 import {
-  createCompany, deleteCompany, getCompanies, getCompany, getContacts, updateCompany,
+  createCompany, createContact, deleteCompany, getCompanies, getCompany, getContacts, updateCompany,
 } from "./api.js";
 import { closeDialog, showDialog } from "./dialog.js";
 
@@ -11,6 +11,7 @@ let contacts = [];
 let contactRequestId = 0;
 let editingCompanyId = null;
 let deletingCompanyId = null;
+let contactFormRequestId = 0;
 
 function formatDate(value) {
   const date = new Date(value);
@@ -188,7 +189,10 @@ const companyDialog = document.querySelector("#company-dialog");
 const companyForm = document.querySelector("#company-form");
 const companyDeleteDialog = document.querySelector("#company-delete-dialog");
 const companyFeedback = document.querySelector("#companies-feedback");
-
+const contactDialog = document.querySelector("#contact-dialog");
+const contactForm = document.querySelector("#contact-form");
+const contactCompanySelect = document.querySelector("#contact-company");
+const contactFeedback = document.querySelector("#contacts-feedback");
 function setCompanyFeedback(message, type = "success") {
   companyFeedback.hidden = false;
   companyFeedback.className = `feedback-banner feedback-${type}`;
@@ -297,6 +301,83 @@ async function confirmCompanyDelete() {
   }
 }
 
+function setContactFormError(message = "") {
+  const error = document.querySelector("#contact-form-error");
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+async function openContactForm() {
+  const requestId = ++contactFormRequestId;
+  const submit = document.querySelector("#contact-submit-button");
+  contactForm.reset();
+  setContactFormError("");
+  contactFeedback.hidden = true;
+  contactCompanySelect.replaceChildren(new Option("Carregando empresas…", ""));
+  contactCompanySelect.disabled = true;
+  submit.disabled = true;
+  submit.textContent = "Carregando…";
+  showDialog(contactDialog);
+
+  try {
+    const availableCompanies = await getCompanies();
+    if (requestId !== contactFormRequestId) return;
+    contactCompanySelect.replaceChildren(new Option("Selecione uma empresa", ""));
+    if (availableCompanies.length === 0) {
+      contactCompanySelect.replaceChildren(new Option("Nenhuma empresa cadastrada", ""));
+      setContactFormError("Cadastre uma empresa antes de adicionar contatos.");
+      submit.textContent = "Salvar contato";
+      return;
+    }
+    availableCompanies.forEach((company) => {
+      contactCompanySelect.add(new Option(company.name, String(company.id)));
+    });
+    contactCompanySelect.disabled = false;
+    submit.disabled = false;
+    submit.textContent = "Salvar contato";
+  } catch (error) {
+    if (requestId !== contactFormRequestId) return;
+    contactCompanySelect.replaceChildren(new Option("Falha ao carregar empresas", ""));
+    setContactFormError(`Não foi possível carregar as empresas: ${error.message}`);
+    submit.textContent = "Salvar contato";
+  }
+}
+
+async function saveContact(event) {
+  event.preventDefault();
+  setContactFormError("");
+  const submit = document.querySelector("#contact-submit-button");
+  submit.disabled = true;
+  submit.textContent = "Salvando…";
+  const values = new FormData(contactForm);
+  const payload = {
+    company_id: Number(values.get("company_id")),
+    name: String(values.get("name")).trim(),
+    email: String(values.get("email")).trim(),
+    title: String(values.get("title")).trim() || null,
+  };
+
+  try {
+    const contact = await createContact(payload);
+    const resultMessages = {
+      active: "Contato cadastrado com sucesso.",
+      blocked: "Contato cadastrado, mas o e-mail está bloqueado e não deve ser prospectado.",
+      unsubscribed: "Contato cadastrado como descadastrado; o e-mail continua suprimido.",
+    };
+    closeDialog(contactDialog);
+    contactFeedback.hidden = false;
+    contactFeedback.className = `feedback-banner feedback-${contact.status === "active" ? "success" : "warning"}`;
+    contactFeedback.textContent = resultMessages[contact.status] || "Contato cadastrado. O status foi definido pelo backend.";
+    contactSearch.value = "";
+    contactStatus.value = "";
+    await loadContacts();
+  } catch (error) {
+    setContactFormError(error.message);
+    submit.disabled = false;
+    submit.textContent = "Salvar contato";
+  }
+}
+
 companySearch.addEventListener("input", renderCompanies);
 contactSearch.addEventListener("input", renderContacts);
 contactStatus.addEventListener("change", loadContacts);
@@ -313,3 +394,7 @@ document.querySelector("#companies-table-body").addEventListener("click", (event
   if (action.dataset.companyAction === "edit") openCompanyForm(Number(action.dataset.companyId));
   if (action.dataset.companyAction === "delete") openDeleteConfirmation(action.dataset.companyId);
 });
+document.querySelector("#add-contact-button").addEventListener("click", openContactForm);
+contactForm.addEventListener("submit", saveContact);
+document.querySelector("#cancel-contact-form").addEventListener("click", () => closeDialog(contactDialog));
+document.querySelector("#cancel-contact-form-footer").addEventListener("click", () => closeDialog(contactDialog));

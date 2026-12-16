@@ -40,6 +40,23 @@ test("uses the implemented contact status filter", async () => {
   assert.equal(requestUrl.searchParams.get("status"), "blocked");
 });
 
+test("creates a contact through the implemented endpoint with only accepted fields", async () => {
+  let request;
+  const payload = { company_id: 12, name: "Pessoa de contato", email: "pessoa@example.com", title: "Compras" };
+  const api = createApiClient("http://127.0.0.1:8000/api/v1", async (url, options) => {
+    request = { url: new URL(url), options };
+    return jsonResponse({ id: 3, ...payload, status: "active" }, 201);
+  });
+
+  const created = await api.createContact(payload);
+
+  assert.equal(request.url.pathname, "/api/v1/contacts");
+  assert.equal(request.options.method, "POST");
+  assert.equal(request.options.headers["Content-Type"], "application/json");
+  assert.deepEqual(JSON.parse(request.options.body), payload);
+  assert.equal(created.status, "active");
+});
+
 test("uses the company detail, create, update and delete endpoints", async () => {
   const requests = [];
   const fetchMock = async (url, options) => {

@@ -59,6 +59,7 @@
 
 .feedback-banner { margin: 0 0 14px; padding: 11px 13px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font-size: 11px; }
 .feedback-success { border-color: rgb(155 203 178 / 24%); background: rgb(155 203 178 / 7%); color: var(--color-success); }
+.feedback-warning { border-color: rgb(216 185 121 / 30%); background: rgb(216 185 121 / 7%); color: var(--color-warning); }
 .feedback-error { border-color: rgb(216 185 121 / 30%); background: rgb(216 185 121 / 7%); color: var(--color-warning); }
 .actions-cell { min-width: 150px; text-align: right; white-space: nowrap; }
 .table-action { margin-left: 5px; padding: 6px 8px; border: 1px solid var(--color-border); border-radius: 7px; background: transparent; color: var(--color-purple-light); font-size: 9px; font-weight: 600; cursor: pointer; }
