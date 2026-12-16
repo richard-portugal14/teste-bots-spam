@@ -56,6 +56,17 @@ def update_company(session: Session, company_id: int, data: dict) -> Company:
     return company
 
 
+def delete_company(session: Session, company_id: int) -> None:
+    repo = Repository(session)
+    company = repo.company(company_id)
+    if company is None:
+        raise NotFoundError("Empresa não encontrada.")
+    if repo.company_has_contacts(company_id):
+        raise ConflictError("Não é possível excluir uma empresa que possui contatos cadastrados.")
+    repo.delete_company(company)
+    _commit(session)
+
+
 def create_contact(session: Session, data: dict) -> Contact:
     repo = Repository(session)
     if repo.company(data["company_id"]) is None:

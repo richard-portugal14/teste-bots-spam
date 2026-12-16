@@ -1,6 +1,6 @@
 """Consultas e gravações SQLAlchemy sem decisões de fluxo HTTP."""
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.domain.models import Company, Contact, ContactStatus, ContactSuppression
@@ -23,6 +23,12 @@ class Repository:
         self.session.add(company)
         self.session.flush()
         return company
+
+    def company_has_contacts(self, company_id: int) -> bool:
+        return bool(self.session.scalar(select(exists().where(Contact.company_id == company_id))))
+
+    def delete_company(self, company: Company) -> None:
+        self.session.delete(company)
 
     def contact(self, contact_id: int) -> Contact | None:
         return self.session.scalar(select(Contact).options(selectinload(Contact.company)).where(Contact.id == contact_id))

@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_db
@@ -55,6 +55,15 @@ def patch_company(company_id: int, payload: CompanyUpdate, db: Db):
         return crm.update_company(db, company_id, payload.model_dump(mode="json", exclude_unset=True))
     except (crm.NotFoundError, crm.ConflictError) as exc:
         raise translate_error(exc) from exc
+
+
+@router.delete("/companies/{company_id}", status_code=status.HTTP_204_NO_CONTENT, tags=["Empresas"])
+def delete_company(company_id: int, db: Db):
+    try:
+        crm.delete_company(db, company_id)
+    except (crm.NotFoundError, crm.ConflictError) as exc:
+        raise translate_error(exc) from exc
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/contacts", response_model=ContactRead, status_code=status.HTTP_201_CREATED, tags=["Contatos"])

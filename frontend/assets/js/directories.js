@@ -1,4 +1,7 @@
-import { getCompanies, getContacts } from "./api.js";
+import {
+  createCompany, deleteCompany, getCompanies, getCompany, getContacts, updateCompany,
+} from "./api.js";
+import { closeDialog, showDialog } from "./dialog.js";
 
 const companySearch = document.querySelector("#company-search");
 const contactSearch = document.querySelector("#contact-search");
@@ -6,6 +9,8 @@ const contactStatus = document.querySelector("#contact-status");
 let companies = [];
 let contacts = [];
 let contactRequestId = 0;
+let editingCompanyId = null;
+let deletingCompanyId = null;
 
 function formatDate(value) {
   const date = new Date(value);
@@ -75,10 +80,22 @@ function renderCompanies() {
     const domain = cell(company.domain || company.website);
     const industry = cell(company.industry);
     const created = cell(formatDate(company.created_at));
-    const details = document.createElement("td");
-    details.className = "record-id";
-    details.textContent = `#${company.id}`;
-    row.append(name, domain, industry, created, details);
+    const actions = document.createElement("td");
+    actions.className = "actions-cell";
+    const edit = document.createElement("button");
+    edit.className = "table-action";
+    edit.type = "button";
+    edit.dataset.companyAction = "edit";
+    edit.dataset.companyId = company.id;
+    edit.textContent = "Editar";
+    const remove = document.createElement("button");
+    remove.className = "table-action table-action-danger";
+    remove.type = "button";
+    remove.dataset.companyAction = "delete";
+    remove.dataset.companyId = company.id;
+    remove.textContent = "Excluir";
+    actions.append(edit, remove);
+    row.append(name, domain, industry, created, actions);
     tableBody.append(row);
   });
 }
@@ -167,6 +184,132 @@ export async function loadContacts() {
   }
 }
 
+const companyDialog = document.querySelector("#company-dialog");
+const companyForm = document.querySelector("#company-form");
+const companyDeleteDialog = document.querySelector("#company-delete-dialog");
+const companyFeedback = document.querySelector("#companies-feedback");
+
+function setCompanyFeedback(message, type = "success") {
+  companyFeedback.hidden = false;
+  companyFeedback.className = `feedback-banner feedback-${type}`;
+  companyFeedback.textContent = message;
+}
+
+function setFormError(message = "") {
+  const error = document.querySelector("#company-form-error");
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+function fillCompanyForm(company) {
+  for (const field of ["name", "domain", "website", "industry", "notes"]) {
+    companyForm.elements.namedItem(field).value = company?.[field] || "";
+  }
+}
+
+async function openCompanyForm(companyId = null) {
+  editingCompanyId = companyId;
+  companyForm.reset();
+  setFormError("");
+  companyFeedback.hidden = true;
+  document.querySelector("#company-dialog-title").textContent = companyId ? "Editar empresa" : "Adicionar empresa";
+  const submit = document.querySelector("#company-submit-button");
+  submit.disabled = Boolean(companyId);
+  submit.textContent = companyId ? "Carregando…" : "Salvar empresa";
+  showDialog(companyDialog);
+
+  if (companyId) {
+    try {
+      const company = await getCompany(companyId);
+      if (editingCompanyId !== companyId) return;
+      fillCompanyForm(company);
+      submit.disabled = false;
+      submit.textContent = "Salvar alterações";
+    } catch (error) {
+      setFormError(`Não foi possível carregar a empresa: ${error.message}`);
+      submit.disabled = true;
+    }
+  }
+}
+
+async function saveCompany(event) {
+  event.preventDefault();
+  setFormError("");
+  const submit = document.querySelector("#company-submit-button");
+  const originalText = submit.textContent;
+  submit.disabled = true;
+  submit.textContent = "Salvando…";
+  const values = new FormData(companyForm);
+  const payload = {
+    name: String(values.get("name")).trim(),
+    domain: String(values.get("domain")).trim() || null,
+    website: String(values.get("website")).trim() || null,
+    industry: String(values.get("industry")).trim() || null,
+    notes: String(values.get("notes")).trim() || null,
+  };
+
+  try {
+    if (editingCompanyId) {
+      await updateCompany(editingCompanyId, payload);
+      closeDialog(companyDialog);
+      setCompanyFeedback("Empresa atualizada com sucesso.");
+    } else {
+      await createCompany(payload);
+      closeDialog(companyDialog);
+      setCompanyFeedback("Empresa cadastrada com sucesso.");
+    }
+    editingCompanyId = null;
+    await loadCompanies();
+  } catch (error) {
+    setFormError(error.message);
+    submit.disabled = false;
+    submit.textContent = originalText;
+  }
+}
+
+function openDeleteConfirmation(companyId) {
+  const company = companies.find((item) => item.id === Number(companyId));
+  if (!company) return;
+  deletingCompanyId = company.id;
+  document.querySelector("#delete-company-name").textContent = company.name;
+  document.querySelector("#company-delete-error").hidden = true;
+  showDialog(companyDeleteDialog);
+}
+
+async function confirmCompanyDelete() {
+  const button = document.querySelector("#confirm-delete-company");
+  const error = document.querySelector("#company-delete-error");
+  button.disabled = true;
+  button.textContent = "Excluindo…";
+  error.hidden = true;
+  try {
+    await deleteCompany(deletingCompanyId);
+    closeDialog(companyDeleteDialog);
+    setCompanyFeedback("Empresa excluída com sucesso.");
+    deletingCompanyId = null;
+    await loadCompanies();
+  } catch (requestError) {
+    error.textContent = requestError.message;
+    error.hidden = false;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Excluir empresa";
+  }
+}
+
 companySearch.addEventListener("input", renderCompanies);
 contactSearch.addEventListener("input", renderContacts);
 contactStatus.addEventListener("change", loadContacts);
+document.querySelector("#add-company-button").addEventListener("click", () => openCompanyForm());
+companyForm.addEventListener("submit", saveCompany);
+document.querySelector("#cancel-company-form").addEventListener("click", () => closeDialog(companyDialog));
+document.querySelector("#cancel-company-form-footer").addEventListener("click", () => closeDialog(companyDialog));
+document.querySelector("#cancel-delete-company").addEventListener("click", () => closeDialog(companyDeleteDialog));
+document.querySelector("#cancel-delete-company-footer").addEventListener("click", () => closeDialog(companyDeleteDialog));
+document.querySelector("#confirm-delete-company").addEventListener("click", confirmCompanyDelete);
+document.querySelector("#companies-table-body").addEventListener("click", (event) => {
+  const action = event.target.closest("[data-company-action]");
+  if (!action) return;
+  if (action.dataset.companyAction === "edit") openCompanyForm(Number(action.dataset.companyId));
+  if (action.dataset.companyAction === "delete") openDeleteConfirmation(action.dataset.companyId);
+});

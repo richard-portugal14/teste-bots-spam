@@ -10,8 +10,11 @@ A documentação interativa OpenAPI é gerada pelo FastAPI em `/docs`; o schema 
 | `GET /api/v1/companies` | Lista empresas | `200` |
 | `GET /api/v1/companies/{company_id}` | Consulta empresa | `200`, `404` |
 | `PATCH /api/v1/companies/{company_id}` | Atualiza campos enviados | `200`, `404`, `409`, `422` |
+| `DELETE /api/v1/companies/{company_id}` | Exclui empresa sem contatos vinculados | `204`, `404`, `409` se houver contatos |
 
 O domínio é normalizado (minúsculas, sem `www`, esquema ou caminho) e é único quando informado.
+
+Os campos aceitos para empresa são `name`, `domain`, `website`, `industry` e `notes`. Cidade, estado e Instagram ainda não fazem parte do schema e não são enviados pelo formulário.
 
 ## Contatos
 
@@ -36,4 +39,4 @@ Erros de validação seguem o formato padrão do FastAPI (`422`). A API não pos
 
 ## Acesso pelo frontend local
 
-O CORS permite somente os métodos GET e o header `Accept` das origens `http://localhost:8080` e `http://127.0.0.1:8080`. O cliente usa as listagens reais `GET /api/v1/companies?offset=…&limit=…` e `GET /api/v1/contacts?offset=…&limit=…&status=…`. As duas listagens são paginadas; `status` é opcional e aceita `active`, `blocked` ou `unsubscribed`. O schema OpenAPI servido em `/openapi.json` é a referência gerada pelas rotas atuais.
+O CORS permite os métodos GET, POST, PATCH e DELETE e os headers `Accept` e `Content-Type` das origens `http://localhost:8080` e `http://127.0.0.1:8080`. O cliente usa os endpoints documentados acima e as listagens `GET /api/v1/companies?offset=…&limit=…` e `GET /api/v1/contacts?offset=…&limit=…&status=…`. As duas listagens são paginadas; `status` é opcional e aceita `active`, `blocked` ou `unsubscribed`. O schema OpenAPI servido em `/openapi.json` é a referência gerada pelas rotas atuais.

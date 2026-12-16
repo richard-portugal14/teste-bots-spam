@@ -40,6 +40,29 @@ test("uses the implemented contact status filter", async () => {
   assert.equal(requestUrl.searchParams.get("status"), "blocked");
 });
 
+test("uses the company detail, create, update and delete endpoints", async () => {
+  const requests = [];
+  const fetchMock = async (url, options) => {
+    requests.push({ url: new URL(url), options });
+    if (options.method === "DELETE") return { ok: true, status: 204, async text() { return ""; } };
+    if (options.method === "GET") return jsonResponse({ id: 7, name: "Empresa atual" });
+    return jsonResponse({ id: 7, name: JSON.parse(options.body).name }, options.method === "POST" ? 201 : 200);
+  };
+  const api = createApiClient("http://127.0.0.1:8000/api/v1", fetchMock);
+  const payload = { name: "Empresa teste", domain: null, website: null, industry: null, notes: null };
+
+  assert.equal((await api.getCompany(7)).name, "Empresa atual");
+  assert.equal((await api.createCompany(payload)).name, "Empresa teste");
+  assert.equal((await api.updateCompany(7, payload)).name, "Empresa teste");
+  assert.equal(await api.deleteCompany(7), null);
+  assert.deepEqual(requests.map(({ options }) => options.method), ["GET", "POST", "PATCH", "DELETE"]);
+  assert.deepEqual(requests.map(({ url }) => url.pathname), [
+    "/api/v1/companies/7", "/api/v1/companies", "/api/v1/companies/7", "/api/v1/companies/7",
+  ]);
+  assert.equal(requests[1].options.headers["Content-Type"], "application/json");
+  assert.deepEqual(JSON.parse(requests[2].options.body), payload);
+});
+
 test("converts FastAPI error detail into a readable API error", async () => {
   const api = createApiClient("http://127.0.0.1:8000/api/v1", async () => jsonResponse({ detail: "Falha controlada" }, 503));
   await assert.rejects(api.getCompanies(), (error) => {

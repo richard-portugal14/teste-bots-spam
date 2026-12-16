@@ -16,6 +16,37 @@ def test_company_validation_and_not_found(client):
     assert client.patch("/api/v1/companies/999", json={"name": "Existe?"}).status_code == 404
 
 
+def test_company_delete_and_contact_restriction(client, company, contact_payload):
+    blocked_delete = client.delete(f"/api/v1/companies/{company['id']}")
+    assert blocked_delete.status_code == 204
+
+    created = client.post("/api/v1/companies", json={"name": "Com contato"}).json()
+    contact = {**contact_payload, "company_id": created["id"], "email": "linked@example.com"}
+    assert client.post("/api/v1/contacts", json=contact).status_code == 201
+    rejected = client.delete(f"/api/v1/companies/{created['id']}")
+    assert rejected.status_code == 409
+    assert client.get(f"/api/v1/companies/{created['id']}").status_code == 200
+
+    assert client.delete("/api/v1/companies/999").status_code == 404
+
+
+def test_company_data_persists_after_reopening_the_application(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    database_url = f"sqlite:///{(tmp_path / 'persistent.db').as_posix()}"
+    with TestClient(create_app(database_url)) as first_client:
+        created = first_client.post("/api/v1/companies", json={"name": "Registro persistente"})
+        assert created.status_code == 201
+        company_id = created.json()["id"]
+
+    with TestClient(create_app(database_url)) as reopened_client:
+        persisted = reopened_client.get(f"/api/v1/companies/{company_id}")
+        assert persisted.status_code == 200
+        assert persisted.json()["name"] == "Registro persistente"
+
+
 def test_contact_crud_and_email_deduplication(client, contact_payload):
     created = client.post("/api/v1/contacts", json=contact_payload)
     assert created.status_code == 201, created.text
@@ -44,16 +75,17 @@ def test_unsubscribe_is_persisted_and_contact_cannot_be_reactivated(client, cont
     assert patched.status_code == 422
     assert client.get(f"/api/v1/contacts/{created['id']}").json()["status"] == "unsubscribed"
     assert client.patch(f"/api/v1/contacts/{created['id']}", json={"email": "novo@example.com"}).status_code == 200
-    recreated = client.post("/api/v1/contacts", json=contact_payload)
-    assert recreated.status_code == 201
-    assert recreated.json()["status"] == "unsubscribed"
-    assert recreated.json()["block_reason"] == "Solicitação recebida"
-    assert client.get("/api/v1/contacts?status=active").json() == []
-    assert len(client.get("/api/v1/contacts?status=unsubscribed").json()) == 2
 
     another = client.post("/api/v1/contacts", json={**contact_payload, "email": "outra@example.com"}).json()
     reassignment = client.patch(f"/api/v1/contacts/{another['id']}", json={"email": contact_payload["email"]})
     assert reassignment.status_code == 422
+
+    recreated = client.post("/api/v1/contacts", json=contact_payload)
+    assert recreated.status_code == 201
+    assert recreated.json()["status"] == "unsubscribed"
+    assert recreated.json()["block_reason"] == "Solicitação recebida"
+    assert len(client.get("/api/v1/contacts?status=active").json()) == 1
+    assert len(client.get("/api/v1/contacts?status=unsubscribed").json()) == 2
 
 
 def test_blocked_contact_stays_out_of_active_list(client, contact_payload):
@@ -81,6 +113,18 @@ def test_cors_allows_the_local_frontend_origin(client):
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://localhost:8080"
 
+    mutation = client.options(
+        "/api/v1/companies",
+        headers={
+            "Origin": "http://localhost:8080",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert mutation.status_code == 200
+    assert "POST" in mutation.headers["access-control-allow-methods"]
+    assert "content-type" in mutation.headers["access-control-allow-headers"].lower()
+
     rejected = client.options(
         "/api/v1/companies",
         headers={
@@ -97,3 +141,4 @@ def test_openapi_contract_matches_frontend_get_endpoints(client):
     contact_get = schema["paths"]["/api/v1/contacts"]["get"]
     assert {parameter["name"] for parameter in company_get["parameters"]} == {"offset", "limit"}
     assert {parameter["name"] for parameter in contact_get["parameters"]} == {"offset", "limit", "status"}
+    assert "delete" in schema["paths"]["/api/v1/companies/{company_id}"]

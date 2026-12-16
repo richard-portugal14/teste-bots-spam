@@ -34,8 +34,8 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:8080", "http://127.0.0.1:8080"],
-        allow_methods=["GET"],
-        allow_headers=["Accept"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Accept", "Content-Type"],
         allow_credentials=False,
         max_age=600,
     )

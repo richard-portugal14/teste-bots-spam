@@ -1,6 +1,6 @@
 # Fashion Lead Hunter
 
-Plataforma local para organizar pesquisas de empresas e contatos. O backend FastAPI e a API inicial estão implementados; o frontend conecta empresas e contatos aos endpoints de leitura existentes.
+Plataforma local para organizar empresas e contatos. O backend FastAPI e o SQLite dão suporte ao gerenciamento de empresas e contatos; o frontend permite gerenciar empresas e consultar empresas e contatos.
 
 ## Estado atual
 

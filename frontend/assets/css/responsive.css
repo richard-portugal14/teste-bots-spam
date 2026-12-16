@@ -32,6 +32,8 @@
   .avatar { width: 30px; height: 30px; }
   main { padding: 24px max(15px, env(safe-area-inset-right)) max(37px, env(safe-area-inset-bottom)) max(15px, env(safe-area-inset-left)); }
   .page-heading { align-items: flex-start; margin-bottom: 19px; }
+  #page-companies .page-heading { align-items: flex-start; flex-direction: column; gap: 12px; }
+  #page-companies .add-company-button { align-self: flex-start; }
   .page-heading h1 { font-size: 26px; }
   .page-description { max-width: 330px; font-size: 12px; }
   .date-label { display: none; }
